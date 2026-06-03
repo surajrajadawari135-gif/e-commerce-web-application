@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>E-Commerce Web Application</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; text-align: center; }
+        .section { background: white; padding: 20px; margin: 20px auto; max-width: 600px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        .product-card { border: 1px solid #ddd; padding: 10px; margin: 10px 0; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; }
+        button { background-color: #007bff; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; }
+        button:hover { background-color: #0056b3; }
+        input, select { padding: 8px; margin: 5px; width: 80%; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <h1>E-Commerce Project Panel</h1>
+
+    <div id="login-section" class="section">
+        <h2>User Login & Role-Based Access</h2>
+        <input type="text" id="username" placeholder="Enter Username"><br>
+        <select id="role">
+            <option value="User">User (Customer)</option>
+            <option value="Admin">Admin</option>
+        </select><br><br>
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div id="catalog-section" class="section hidden">
+        <h2>Product Catalog</h2>
+        <div id="product-list"></div>
+    </div>
+
+    <div id="cart-section" class="section hidden">
+        <h2>Your Shopping Cart</h2>
+        <div id="cart-list">Cart is empty.</div>
+        <br>
+        <button onclick="alert('Order Placed Successfully!')">Proceed to Checkout</button>
+    </div>
+
+    <div id="admin-section" class="section hidden">
+        <h2>Admin Backend - Add New Product</h2>
+        <input type="text" id="p-name" placeholder="Product Name"><br>
+        <input type="number" id="p-price" placeholder="Price"><br>
+        <input type="text" id="p-desc" placeholder="Description"><br><br>
+        <button onclick="addProduct()">Add Product to Catalog</button>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:5000/api";
+        let currentRole = "";
+        let cart = [];
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const role = document.getElementById('role').value;
+            
+            if(!username) return alert("Username daalo bhai!");
+
+            try {
+                const res = await fetch(${API_URL}/login, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, role })
+                });
+                const data = await res.json();
+                
+                currentRole = role;
+                alert(data.message);
+
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('catalog-section').classList.remove('hidden');
+                
+                if(role === 'Admin') {
+                    document.getElementById('admin-section').classList.remove('hidden');
+                } else {
+                    document.getElementById('cart-section').classList.remove('hidden');
+                }
+                loadProducts();
+            } catch(err) {
+                alert("Backend server abhi chalu nahi hai! Pehle server.js chalu karo.");
+            }
+        }
+
+        async function loadProducts() {
+            const res = await fetch(${API_URL}/products);
+            const products = await res.json();
+            const listDiv = document.getElementById('product-list');
+            listDiv.innerHTML = "";
+
+            products.forEach(p => {
+                listDiv.innerHTML += `
+                    <div class="product-card">
+                        <div>
+                            <strong>${p.name}</strong> - ₹${p.price}<br>
+                            <small>${p.description}</small>
+                        </div>
+                        \${currentRole === 'User' ? <button onclick="addToCart('\${p.name}', \${p.price})">Add to Cart</button> : ''}
+                    </div>
+                `;
+            });
+        }
+
+        async function addProduct() {
+            const name = document.getElementById('p-name').value;
+            const price = document.getElementById('p-price').value;
+            const description = document.getElementById('p-desc').value;
+
+            await fetch(${API_URL}/products, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, price, description })
+            });
+
+            alert("Product added successfully!");
+            loadProducts();
+        }
+
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            const cartDiv = document.getElementById('cart-list');
+            cartDiv.innerHTML = cart.map(item => <div>\${item.name} - ₹\${item.price}</div>).join('');
+        }
+    </script>
+</body>
+</html>
